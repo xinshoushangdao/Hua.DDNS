@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using AutoMapper;
-using Hua.DDNS.DDNSProviders.Ali;
+using Hua.DDNS.Common.Config.Options;
 using Hua.DDNS.Models;
 using Microsoft.Extensions.Options;
 using TencentCloud.Common.Profile;
@@ -25,26 +25,22 @@ namespace Hua.DDNS.DDNSProviders.Dnspod
     {
 
         private readonly DnspodClient _client;
-        private readonly DnspodOption _dnspodOption;
+        private readonly TencentCloudOption _tencentCloudOption;
         private readonly DdnsOption _ddnsOption;
         private readonly IMapper _mapper;
 
-        public DnspodDdnsProvider(IMapper mapper, IOptions<DnspodOption> dnspodOption, IOptions<DdnsOption> ddnsOption)
+        public DnspodDdnsProvider(IMapper mapper, IOptions<TencentCloudOption> tencentCloudOption, IOptions<DdnsOption> ddnsOption)
         {
             _mapper = mapper;
-            _dnspodOption = dnspodOption.Value;
+            _tencentCloudOption = tencentCloudOption.Value;
             _ddnsOption = ddnsOption.Value;
 
             _client = new DnspodClient(
-                // 实例化一个认证对象，入参需要传入腾讯云账户secretId，secretKey,此处还需注意密钥对的保密
-                // 密钥可前往https://console.cloud.tencent.com/cam/capi网站进行获取
-                new Credential { SecretId = _dnspodOption.Id, SecretKey = _dnspodOption.Key },
+                new Credential { SecretId = _tencentCloudOption.SecretId, SecretKey = _tencentCloudOption.SecretKey },
                 "",
-                // 实例化一个client选项，可选的，没有特殊需求可以跳过
                 new ClientProfile()
                 {
-                    // 实例化一个http选项，可选的，没有特殊需求可以跳过
-                    HttpProfile = new HttpProfile { Endpoint = (_dnspodOption.Endpoint) }//"dnspod.tencentcloudapi.com"
+                    HttpProfile = new HttpProfile { Endpoint = _tencentCloudOption.Dnspod.Endpoint }
                 });
         }
 

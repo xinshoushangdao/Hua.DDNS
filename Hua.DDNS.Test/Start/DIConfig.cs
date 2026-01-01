@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -41,7 +41,7 @@ namespace Hua.DDNS.Test.Start
             services.AddSingleton<Url>();
             services.AddSingleton<SqlHelper>();
             services.AddTransient<IHttpHelper, HttpHelper>();
-            services.AddTransient<AppJob>();
+            services.AddTransient<NewJob>();
             return services.BuildServiceProvider();
         }
     }

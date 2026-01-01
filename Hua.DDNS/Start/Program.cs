@@ -2,12 +2,16 @@ using System.Configuration;
 using System.Reflection;
 using Hua.DDNS.Common;
 using Hua.DDNS.Common.Config;
+using Hua.DDNS.Common.Config.Options;
 using Hua.DDNS.Common.Http;
 using Hua.DDNS.DDNSProviders;
 using Hua.DDNS.DDNSProviders.Ali;
 using Hua.DDNS.DDNSProviders.Dnspod;
 using Hua.DDNS.DDNSProviders.Namesilo;
 using Hua.DDNS.Jobs;
+using Hua.DDNS.SslProviders;
+using Hua.DDNS.SslProviders.Ali;
+using Hua.DDNS.SslProviders.Tencent;
 using Quartz;
 using Serilog;
 using Serilog.Extensions.Logging;
@@ -47,8 +51,9 @@ namespace Hua.DDNS.Start
                     services.AddAutoMapper(Assembly.GetExecutingAssembly());
                     services.Configure<DdnsOption>(hostContext.Configuration.GetSection("DDNS"));
                     services.Configure<NamesiloOption>(hostContext.Configuration.GetSection("Namesilo"));
-                    services.Configure<DnspodOption>(hostContext.Configuration.GetSection("Dnspod"));
-                    services.Configure<AliDdnsOption>(hostContext.Configuration.GetSection("Ali"));
+                    services.Configure<TencentCloudOption>(hostContext.Configuration.GetSection("TencentCloud"));
+                    services.Configure<AliCloudOption>(hostContext.Configuration.GetSection("AliCloud"));
+                    services.Configure<SslDownloadOption>(hostContext.Configuration.GetSection("SslDownload"));
                     ConfigDi(hostContext, services);
                     ConfigQuartz(hostContext, services);
                 });
@@ -62,6 +67,8 @@ namespace Hua.DDNS.Start
             services.AddTransient<NamesiloDdnsProvider>();
             services.AddTransient<AliDdnsProvider>();
             services.AddTransient<DnspodDdnsProvider>();
+            services.AddTransient<AliSslProvider>();
+            services.AddTransient<TencentSslProvider>();
             return services.BuildServiceProvider();
         }
 
@@ -102,6 +109,27 @@ namespace Hua.DDNS.Start
                     .WithDescription("NewJob trigger")
                     .StartNow()
                 );
+
+                var sslDownloadJobKey = new JobKey("SslDownloadJob", "SslDownloadJobGroup");
+                q.AddJob<SslDownloadJob>(j => j
+                    .StoreDurably()
+                    .WithIdentity(sslDownloadJobKey)
+                    .WithDescription("SslDownloadJob")
+                );
+
+                var sslCorn = hostContext.Configuration.GetSection("SslDownload:Corn").Value;
+                var sslEnabled = hostContext.Configuration.GetSection("SslDownload:Enabled").Get<bool>();
+
+                if (sslEnabled && !string.IsNullOrEmpty(sslCorn))
+                {
+                    q.AddTrigger(t => t
+                        .WithIdentity("SslDownloadJob Trigger")
+                        .ForJob(sslDownloadJobKey)
+                        .WithCronSchedule(sslCorn)
+                        .WithDescription("SslDownloadJob trigger")
+                        .StartNow()
+                    );
+                }
             });
 
             // Quartz.Extensions.Hosting hosting

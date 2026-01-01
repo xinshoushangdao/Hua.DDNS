@@ -8,10 +8,12 @@ namespace Hua.DDNS.Common.Http
     {
         private static ILogger<HttpHelper> _logger;
         private static HttpClientHandler _handler;
+        private IConfiguration _configuration;
 
-        public HttpHelper(ILogger<HttpHelper> logger)
+        public HttpHelper(ILogger<HttpHelper> logger, IConfiguration configuration)
         {
             _logger = logger;
+            _configuration = configuration;
             _handler = new HttpClientHandler();
         }
 
@@ -85,31 +87,45 @@ namespace Hua.DDNS.Common.Http
         #region 下载文件
 
         /// <summary>
-        /// http下载文件 (仅支持小文件)
+        /// http下载文件
         /// </summary>
         /// <param name="url">下载文件地址</param>
         /// <param name="localPath">文件存放地址，包含文件名</param>
         /// <returns></returns>
         public bool DownloadFile(string url, string localPath)
         {
-            ServicePointManager.ServerCertificateValidationCallback = (sender, certificate, chain, errors) => true;
-
-            var request = WebRequest.Create(url) as HttpWebRequest;
-            Stream stream = new FileStream(localPath, FileMode.CreateNew);
             try
             {
-                // 设置参数
-                //发送请求并获取相应回应数据
+                ServicePointManager.ServerCertificateValidationCallback = (sender, certificate, chain, errors) => true;
+
+                var request = WebRequest.Create(url) as HttpWebRequest;
                 var response = request?.GetResponse() as HttpWebResponse;
-                //直到request.GetResponse()程序才开始向目标网页发送Post请求
                 var responseStream = response?.GetResponseStream();
-                //创建本地文件写入流
-                stream.Close();
-                responseStream?.Close();
+
+                if (responseStream == null)
+                {
+                    _logger.LogError($"下载文件失败: {url}, 无法获取响应流");
+                    return false;
+                }
+
+                var directory = Path.GetDirectoryName(localPath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                using var fileStream = new FileStream(localPath, FileMode.Create);
+                responseStream.CopyTo(fileStream);
+                fileStream.Close();
+                responseStream.Close();
+                response?.Close();
+
+                _logger.LogInformation($"文件下载成功: {url} -> {localPath}");
                 return true;
             }
             catch (Exception ex)
             {
+                _logger.LogError($"下载文件失败: {url}, 错误: {ex.Message}");
                 return false;
             }
         }
@@ -123,7 +139,7 @@ namespace Hua.DDNS.Common.Http
         public async Task<string> GetCurrentPublicIpv4()
         {
             using var client = new HttpClient();
-            using var request = new HttpRequestMessage(HttpMethod.Get, "http://175.24.175.136:8008/WebUtil/GetIp");
+            using var request = new HttpRequestMessage(HttpMethod.Get, _configuration["App:GetIpv4Url"]);
             using var response = await client.SendAsync(request);
             return await response.Content.ReadAsStringAsync();
         }

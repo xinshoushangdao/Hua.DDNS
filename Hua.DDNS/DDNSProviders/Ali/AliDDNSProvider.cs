@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -21,24 +21,22 @@ namespace Hua.DDNS.DDNSProviders.Ali
     public class AliDdnsProvider : IDdnsProvider
     {
         private readonly Client _client;
-        private readonly AliDdnsOption _aliDDNSOption;
+        private readonly AliCloudOption _aliCloudOption;
         private readonly DdnsOption _ddnsOption;
         private readonly IMapper _mapper;
 
-        public AliDdnsProvider(IOptions<AliDdnsOption> aliDDNSOption, IMapper mapper,IOptions<DdnsOption> ddnsOption)
+        public AliDdnsProvider(IOptions<AliCloudOption> aliCloudOption, IMapper mapper,IOptions<DdnsOption> ddnsOption)
         {
-            _aliDDNSOption = aliDDNSOption.Value;
+            _aliCloudOption = aliCloudOption.Value;
             _ddnsOption = ddnsOption.Value;
             _mapper = mapper;
 
 
             _client = new Client(new Config()
             {
-                // 您的 AccessKey ID
-                AccessKeyId = _aliDDNSOption.Id,
-                // 您的 AccessKey Secret
-                AccessKeySecret = _aliDDNSOption.Key,
-                Endpoint = _aliDDNSOption.Endpoint,//alidns.cn-beijing.aliyuncs.com
+                AccessKeyId = _aliCloudOption.AccessKeyId,
+                AccessKeySecret = _aliCloudOption.AccessKeySecret,
+                Endpoint = _aliCloudOption.Endpoint,
             });
         }
 
